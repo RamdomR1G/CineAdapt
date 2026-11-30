@@ -56,4 +56,12 @@ export class ApiService {
   }
   listMessages(): Promise<any> { return firstValueFrom(this.http.get<any>(`${this.base}/messages`)); }
   clearMessages() { return firstValueFrom(this.http.delete(`${this.base}/messages`)); }
+
+  // ── Notificaciones push (Entrega 3) ──
+  getPushKey(): Promise<{ publicKey: string }> { return firstValueFrom(this.http.get<{ publicKey: string }>(`${this.base}/push/public-key`)); }
+  pushSubscribe(subscription: any, timezone: string) { return firstValueFrom(this.http.post<any>(`${this.base}/push/subscribe`, { subscription, timezone })); }
+  pushUnsubscribe(endpoint: string) { return firstValueFrom(this.http.request('DELETE', `${this.base}/push/subscribe`, { body: { endpoint } })); }
+
+  // ── Administracion (Entrega 3) ──
+  createContent(fd: FormData): Promise<any> { return firstValueFrom(this.http.post<any>(`${this.base}/admin/content`, fd)); }
 }

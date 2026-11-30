@@ -17,6 +17,8 @@ module.exports = {
     'src/app/catalog/catalog.store.ts',
     'src/app/services/auth.service.ts',
     'src/app/services/resilience.http.ts',
+    'src/app/services/push.service.ts',
+    'src/app/admin/publish.page.ts',
   ],
   coverageThreshold: { global: { statements: 85, branches: 80 } },
 };
