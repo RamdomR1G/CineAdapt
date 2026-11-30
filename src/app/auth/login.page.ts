@@ -22,6 +22,7 @@ import { AuthService } from '../services/auth.service';
         @if (busy()) { <ion-spinner name="dots"></ion-spinner> } @else { Entrar }
       </ion-button></div>
       <p class="alt">¿No tienes cuenta? <a routerLink="/register">Registrate</a></p>
+      <p class="alt"><a routerLink="/privacy">Aviso de privacidad</a></p>
     </div>
   </ion-content>`,
   styleUrl: './auth.scss',

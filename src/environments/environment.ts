@@ -1,4 +1,4 @@
 export const environment = {
-  // Cambia por la URL HTTPS de tu backend al desplegar (Entrega 3)
+  // URL HTTPS del backend desplegado en Render
   apiBase: 'https://cineadapt-backend.onrender.com/api',
 };
