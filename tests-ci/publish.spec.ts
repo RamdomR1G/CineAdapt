@@ -44,3 +44,49 @@ describe('PublishPage', () => {
     const c = crear(true, async () => { throw new Error('x'); }); llenar(c.page); await c.page.submit(); expect(c.page.msg()).toMatch(/No se pudo guardar/); expect(c.page.busy()).toBe(false);
   });
 });
+
+describe('PublishPage: nuevo episodio', () => {
+  function ep(over: any = {}) {
+    const api: any = {
+      listSeries: jest.fn(async () => [{ id: 7, title: 'Serie X' }]),
+      getSeries: jest.fn(async () => ({ id: 7, seasons: [{ id: 70, season_number: 1 }] })),
+      createSeason: jest.fn(async () => ({ id: 71 })),
+      createEpisode: jest.fn(async () => ({ id: 1 })),
+      createContent: jest.fn(), ...over,
+    };
+    const page = new PublishPage(api, { user: () => ({ isAdmin: true }) } as any);
+    return { page, api };
+  }
+  const datos = (p: PublishPage) => { p.serieId.set(7); p.epSeason.set('1'); p.epNumber.set('3'); p.epTitle.set('Piloto'); };
+  it('carga las series al abrir (solo administrador) y tolera error', async () => {
+    const a = ep(); await a.page.ngOnInit(); expect(a.page.series()).toHaveLength(1);
+    const n = new PublishPage({ listSeries: jest.fn() } as any, { user: () => ({ isAdmin: false }) } as any); await n.ngOnInit(); expect((n as any).api.listSeries).not.toHaveBeenCalled();
+    const e = ep({ listSeries: jest.fn(async () => { throw new Error('x'); }) }); await e.page.ngOnInit(); expect(e.page.series()).toEqual([]);
+  });
+  it('validarEpisodio: serie, numeros y titulo', () => {
+    const { page } = ep();
+    expect(page.validarEpisodio()).toMatch(/serie/); page.serieId.set(7);
+    expect(page.validarEpisodio()).toMatch(/enteros/); page.epNumber.set('2'); page.epSeason.set('0'); expect(page.validarEpisodio()).toMatch(/enteros/);
+    page.epSeason.set('1'); expect(page.validarEpisodio()).toMatch(/titulo/); page.epTitle.set('A'); expect(page.validarEpisodio()).toBeNull();
+  });
+  it('sin datos validos no envia nada', async () => { const { page, api } = ep(); await page.submitEpisode(); expect(api.createEpisode).not.toHaveBeenCalled(); expect(page.epOk()).toBe(false); });
+  it('usa la temporada existente, envia el episodio y avanza el numero', async () => {
+    const { page, api } = ep(); datos(page); page.epDesc.set('Sinopsis'); page.epUrl.set('https://y.be/x');
+    await page.submitEpisode();
+    expect(api.createSeason).not.toHaveBeenCalled();
+    expect(api.createEpisode).toHaveBeenCalledWith({ season_id: 70, episode_number: 3, title: 'Piloto', description: 'Sinopsis', external_video_url: 'https://y.be/x' });
+    expect(page.epOk()).toBe(true); expect(page.epMsg()).toMatch(/suscritos recibiran/); expect(page.epNumber()).toBe('4'); expect(page.epTitle()).toBe('');
+  });
+  it('crea la temporada si no existe', async () => {
+    const { page, api } = ep(); datos(page); page.epSeason.set('2');
+    await page.submitEpisode();
+    expect(api.createSeason).toHaveBeenCalledWith(7, 2);
+    expect(api.createEpisode).toHaveBeenCalledWith({ season_id: 71, episode_number: 3, title: 'Piloto' });
+  });
+  it('serie sin lista de temporadas: la crea; errores del servidor, de red y genericos', async () => {
+    const s = ep({ getSeries: jest.fn(async () => ({ id: 7 })) }); datos(s.page); await s.page.submitEpisode(); expect(s.api.createSeason).toHaveBeenCalled();
+    const a = ep({ createEpisode: jest.fn(async () => { throw { error: { message: 'duplicado' } }; }) }); datos(a.page); await a.page.submitEpisode(); expect(a.page.epMsg()).toBe('duplicado');
+    const b = ep({ getSeries: jest.fn(async () => { throw { status: 0 }; }) }); datos(b.page); await b.page.submitEpisode(); expect(b.page.epMsg()).toMatch(/Sin conexion/);
+    const c = ep({ createEpisode: jest.fn(async () => { throw new Error('x'); }) }); datos(c.page); await c.page.submitEpisode(); expect(c.page.epMsg()).toMatch(/No se pudo publicar/); expect(c.page.busy()).toBe(false);
+  });
+});

@@ -64,4 +64,8 @@ export class ApiService {
 
   // ── Administracion (Entrega 3) ──
   createContent(fd: FormData): Promise<any> { return firstValueFrom(this.http.post<any>(`${this.base}/admin/content`, fd)); }
+  listSeries(): Promise<any[]> { return firstValueFrom(this.http.get<any[]>(`${this.base}/content?type=series&status=all`)); }
+  getSeries(id: number): Promise<any> { return firstValueFrom(this.http.get<any>(`${this.base}/content/${id}`)); }
+  createSeason(contentId: number, seasonNumber: number): Promise<any> { return firstValueFrom(this.http.post<any>(`${this.base}/admin/seasons`, { content_id: contentId, season_number: seasonNumber })); }
+  createEpisode(body: any): Promise<any> { return firstValueFrom(this.http.post<any>(`${this.base}/admin/episodes`, body)); }
 }
